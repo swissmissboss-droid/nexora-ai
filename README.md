@@ -1,57 +1,84 @@
 # NEXORA AI
 
-NEXORA is an independent AI workspace interface. The repository contains a static website and a small Node.js server that keeps the OpenAI API key on the server rather than exposing it in browser JavaScript.
+NEXORA is an independent AI chat interface. The public website is a free showcase; the real, no-API-bill chat runs locally on your own computer through Ollama.
 
 ## Live website
 
-**[Open NEXORA AI](https://swissmissboss-droid.github.io/nexora-ai/)** — the GitHub Pages deployment completed successfully. The current live version is the interface only; its status indicator will say the AI backend is not deployed until the Node service is hosted and configured.
+**[Open NEXORA](https://swissmissboss-droid.github.io/nexora-ai/)**
 
-## Current deployment paths
+GitHub Pages can host the interface, but it cannot run a model on your computer. The live Pages version is therefore a showcase. For real AI replies at no API cost, run NEXORA locally by following the steps below.
 
-- **GitHub Pages:** publishes only the static `index.html` interface. GitHub Pages cannot execute the Node server, so AI chat requests remain unavailable on the Pages URL until the separate Node backend is deployed.
-- **Combined Node deployment (recommended for the API-backed version):** deploy the repository as a Node web service. The included `render.yaml` is a deployment blueprint for Render. The Node server serves the website and `/api/chat` from the same origin.
+## Free local AI setup
 
-## Real AI responses
+This version uses [Ollama](https://ollama.com/) to run a model on your own computer. No OpenAI API key, API billing account, or hosted AI server is required.
 
-The backend calls the OpenAI Responses API. It does not use a ChatGPT subscription or sign in to a user's ChatGPT account. API usage is billed separately from ChatGPT subscriptions.
+1. Install Ollama using its [official download page](https://ollama.com/download).
+2. Open a terminal and download the default model:
 
-Before enabling the backend, configure these private environment variables in the hosting provider:
+   ```bash
+   ollama pull qwen2.5:3b
+   ```
 
-| Variable | Purpose |
-| --- | --- |
-| `OPENAI_API_KEY` | Server-only OpenAI API credential. Never put this in `index.html` or a `VITE_`/browser variable. |
-| `NEXORA_ACCESS_CODE` | Private beta access code required by the server for chat requests. Use a unique random value and share it only with intended testers. |
-| `OPENAI_MODEL` | Optional model name. Defaults to `gpt-6-luna`. |
+   This model download is about 1.9 GB. Model speed depends on your computer's memory and processor/GPU.
 
-Do not commit `.env` files or real secrets. `.env.example` is only a template.
+3. Download the NEXORA repository:
 
-The server applies a basic in-memory IP rate limit (12 requests per 10 minutes), limits request size and message length, and requires the beta access code. This is a starter protection layer, not a replacement for a production user-account system, durable abuse prevention, or a security review. Keep the AI backend private while testing.
+   ```bash
+   git clone https://github.com/swissmissboss-droid/nexora-ai.git
+   cd nexora-ai
+   ```
 
-## Run locally
+4. Start the NEXORA local server:
 
-Requires Node.js 20 or newer.
+   ```bash
+   npm start
+   ```
+
+5. Open **http://127.0.0.1:3000** in your browser.
+
+Ollama must be running before you send messages. On systems where it is not already running as a service, start it in a separate terminal with `ollama serve`. If NEXORA says the model is missing, run `ollama pull qwen2.5:3b`.
+
+The NEXORA server binds to `127.0.0.1` by default. This keeps the local model endpoint on your own computer rather than exposing it to the internet. Chat messages are sent to the local Ollama service, not to the OpenAI API.
+
+## Optional: OpenAI's open-weight local model
+
+Ollama also provides **OpenAI gpt-oss:20b**. This is an OpenAI open-weight model you can run locally; it is **not the hosted ChatGPT service**, and it does not connect to a ChatGPT account. The model download is about 14 GB and Ollama says the 20B version can run on systems with as little as 16 GB of memory.
+
+To use it instead of the default model:
 
 ```bash
-cp .env.example .env
-# Edit .env locally with credentials supplied/managed by the project owner.
-npm start
+ollama pull gpt-oss:20b
+OLLAMA_MODEL=gpt-oss:20b npm start
 ```
 
-Then open `http://localhost:3000`. The calculator and local chat history work without the AI backend; live model replies require both server variables `OPENAI_API_KEY` and `NEXORA_ACCESS_CODE`.
+Reference: [OpenAI gpt-oss model on Ollama](https://ollama.com/library/gpt-oss).
 
-## ChatGPT sign-in / using a ChatGPT plan
+## Why this version does not use ChatGPT sign-in
 
-NEXORA does **not** currently offer Sign in with ChatGPT or use a visitor's ChatGPT plan. OpenAI's published guidance limits ChatGPT-plan usage through the open-source integration to tools and personal projects that run locally; remotely hosted apps must request approval first. Website identity sign-in is also currently a limited partner integration. Do not add a fake sign-in button or claim that ChatGPT plan usage is active.
+OpenAI's ChatGPT-plan integration for open-source tools is designed for a user's local app runtime. The official example describes eligible ChatGPT Plus and Pro accounts for plan-powered requests. It is not a way to make one shared GitHub Pages website spend one person's subscription allowance for visitors. The terms require requests to be for the authenticated user's own activity and prohibit sharing or pooling subscription usage.
 
-Relevant OpenAI guidance:
-
-- [Sign in with ChatGPT quickstart](https://developers.openai.com/siwc/quickstart)
-- [Open-source app integration](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt)
+- [OpenAI's open-source Sign in with ChatGPT guide](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt)
 - [Sign in with ChatGPT terms](https://openai.com/policies/sign-in-with-chatgpt-terms/)
 
-## Privacy notes
+A Free ChatGPT account is not documented as eligible for the Plus/Pro plan-powered flow in that guide. A browser-only ChatGPT wrapper with no backend or local model cannot safely or legitimately send prompts to ChatGPT. NEXORA will not ask for ChatGPT passwords, session cookies, or API keys.
 
-- Conversation history is saved in the visitor's browser using local storage.
-- When the visitor sends a message with the backend configured, its text and recent conversation context are sent to the server and then to the configured model provider.
-- The current attachment control records file names only. File contents are not uploaded or processed.
-- No account database or ChatGPT sign-in is included.
+## Configuration
+
+The local server works without a `.env` file. Optional settings:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Local Ollama endpoint |
+| `OLLAMA_MODEL` | `qwen2.5:3b` | Model tag installed in Ollama |
+| `HOST` | `127.0.0.1` | Local-only bind address |
+| `PORT` | `3000` | NEXORA local web port |
+
+Copy `.env.example` to `.env` if you want to change these values. Do not expose the local server to the public internet.
+
+## Checks
+
+```bash
+npm run check
+```
+
+The check validates the Node.js server syntax. The calculator and browser chat history are available in the interface; model replies require Ollama and the selected local model.
