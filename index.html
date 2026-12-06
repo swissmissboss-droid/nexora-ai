@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#212121" />
+  <title>NEXORA — AI Workspace</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #212121;
+      --sidebar: #171717;
+      --sidebar-hover: #252525;
+      --surface: #2f2f2f;
+      --surface-2: #393939;
+      --border: rgba(255,255,255,.10);
+      --text: #ececec;
+      --muted: #a1a1a1;
+      --subtle: #707070;
+      --accent: #b7a5ff;
+      --accent-2: #8ee5e2;
+      --green: #9bd6ae;
+      --shadow: 0 18px 60px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    button, textarea, input { font: inherit; }
+    button { color: inherit; }
+    .app { display: flex; width: 100%; height: 100%; min-height: 0; }
+    .sidebar {
+      width: 260px; flex: 0 0 260px; background: var(--sidebar); display: flex; flex-direction: column;
+      padding: 12px; border-right: 1px solid rgba(255,255,255,.035); min-height: 0; z-index: 30;
+      transition: transform .22s ease;
+    }
+    .side-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 2px 19px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 16px; font-weight: 760; letter-spacing: .09em; }
+    .brand-mark { width: 29px; height: 29px; border-radius: 9px; display: grid; place-items: center; color: #141414; background: linear-gradient(140deg, #d6c9ff, #91e6e3); box-shadow: 0 0 24px rgba(170,150,255,.18); }
+    .brand-mark svg { width: 17px; height: 17px; }
+    .icon-btn { border: 0; background: transparent; color: #aaa; cursor: pointer; width: 34px; height: 34px; border-radius: 9px; display: inline-grid; place-items: center; transition: background .15s, color .15s; }
+    .icon-btn:hover { background: #303030; color: white; }
+    .icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .side-action {
+      display: flex; align-items: center; gap: 10px; min-height: 42px; width: 100%; border: 1px solid var(--border); background: transparent;
+      border-radius: 11px; padding: 0 11px; text-align: left; cursor: pointer; font-size: 13px; font-weight: 600; margin-bottom: 8px;
+    }
+    .side-action:hover { background: var(--sidebar-hover); }
+    .side-action svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: #c8c8c8; }
+    .search-box { display: flex; align-items: center; gap: 9px; height: 39px; padding: 0 11px; color: #999; border-radius: 9px; cursor: pointer; font-size: 12px; margin: 2px 0 22px; }
+    .search-box:hover { background: var(--sidebar-hover); color: #ddd; }
+    .search-box svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .section-label { color: #777; font-size: 11px; font-weight: 650; padding: 0 10px 9px; }
+    .history { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px 10px; }
+    .history-list { display: flex; flex-direction: column; gap: 2px; }
+    .history-item { display: flex; align-items: center; width: 100%; gap: 9px; border: 0; border-radius: 8px; padding: 9px 10px; background: transparent; color: #c7c7c7; text-align: left; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .history-item:hover, .history-item.active { background: #292929; color: #fff; }
+    .history-item span { overflow: hidden; text-overflow: ellipsis; }
+    .history-item svg { flex: 0 0 15px; width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+    .empty-history { color: #777; font-size: 11px; padding: 7px 10px; line-height: 1.5; }
+    .sidebar-bottom { border-top: 1px solid rgba(255,255,255,.09); padding-top: 10px; }
+    .about-link { width: 100%; display: flex; gap: 10px; align-items: center; border: 0; background: transparent; color: #b9b9b9; padding: 10px; border-radius: 9px; font-size: 12px; cursor: pointer; text-align: left; }
+    .about-link:hover { background: var(--sidebar-hover); color: white; }
+    .about-link svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .profile { display: flex; align-items: center; gap: 10px; padding: 10px 8px 2px; margin-top: 4px; }
+    .avatar { width: 29px; height: 29px; flex: 0 0 29px; display: grid; place-items: center; border-radius: 50%; background: #62558d; color: white; font-size: 10px; font-weight: 750; }
+    .profile-copy { min-width: 0; flex: 1; }
+    .profile-copy strong { display: block; font-size: 11px; font-weight: 650; }
+    .profile-copy span { display: block; color: #888; font-size: 10px; margin-top: 1px; }
+    .main { min-width: 0; flex: 1; height: 100%; display: flex; flex-direction: column; position: relative; }
+    .topbar { height: 58px; flex: 0 0 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 21px; position: relative; z-index: 5; }
+    .top-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .mobile-brand { display: none; }
+    .model-select { display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px; border: 0; background: transparent; border-radius: 9px; font-size: 15px; font-weight: 650; cursor: pointer; }
+    .model-select:hover { background: #2b2b2b; }
+    .model-select .version { color: #9b9b9b; font-size: 14px; font-weight: 500; }
+    .model-select svg { width: 14px; height: 14px; stroke: #999; fill: none; stroke-width: 2; }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; border: 1px solid rgba(183,165,255,.22); color: #c8bcff; background: rgba(146,122,255,.08); border-radius: 999px; padding: 6px 10px; font-size: 10px; letter-spacing: .02em; }
+    .status-pill i { width: 6px; height: 6px; border-radius: 50%; background: #b7a5ff; box-shadow: 0 0 9px #a58eff; }
+    .share-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); background: transparent; border-radius: 9px; padding: 7px 10px; font-size: 11px; cursor: pointer; color: #ddd; }
+    .share-btn:hover { background: #303030; }
+    .share-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .content { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scroll-behavior: smooth; }
+    .welcome { width: min(770px, calc(100% - 44px)); margin: auto; padding: 12px 0 35px; text-align: center; }
+    .welcome-emblem { width: 51px; height: 51px; display: grid; place-items: center; margin: 0 auto 23px; border: 1px solid rgba(202,190,255,.22); background: linear-gradient(145deg, rgba(183,165,255,.16), rgba(142,229,226,.10)); border-radius: 18px; box-shadow: 0 0 45px rgba(157,135,255,.10); }
+    .welcome-emblem svg { width: 28px; height: 28px; stroke: #d5ceff; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .welcome h1 { font-size: clamp(27px, 3.4vw, 36px); line-height: 1.2; letter-spacing: -.045em; font-weight: 620; margin: 0 0 10px; }
+    .welcome h1 span { background: linear-gradient(95deg, #d2c5ff, #9de8e5); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .welcome p { margin: 0; color: #999; font-size: 13px; }
+    .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin: 34px auto 0; max-width: 660px; text-align: left; }
+    .suggestion { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid rgba(255,255,255,.11); background: rgba(255,255,255,.025); border-radius: 14px; cursor: pointer; text-align: left; transition: background .16s, border-color .16s, transform .16s; min-height: 73px; }
+    .suggestion:hover { background: rgba(255,255,255,.055); border-color: rgba(183,165,255,.3); transform: translateY(-1px); }
+    .suggestion .s-icon { display: grid; place-items: center; width: 27px; height: 27px; flex: 0 0 27px; border-radius: 8px; background: rgba(184,166,255,.10); color: #c4b8ff; }
+    .suggestion .s-icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .suggestion strong { display: block; font-size: 11px; font-weight: 650; margin: 1px 0 4px; }
+    .suggestion small { color: #888; font-size: 10px; line-height: 1.45; display: block; }
+    .conversation { width: min(790px, calc(100% - 44px)); margin: 0 auto; padding: 26px 0 28px; display: flex; flex-direction: column; gap: 22px; }
+    .message { display: flex; gap: 15px; align-items: flex-start; animation: appear .18s ease-out; }
+    @keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .message.user { justify-content: flex-end; }
+    .message .message-avatar { width: 29px; height: 29px; flex: 0 0 29px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, #c3b3ff, #91dfde); color: #25203a; }
+    .message .message-avatar svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+    .message-body { min-width: 0; max-width: 650px; padding-top: 4px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .message.user .message-body { background: #303030; border-radius: 18px; padding: 11px 16px; max-width: min(72%, 610px); }
+    .message.assistant .message-body { color: #d6d6d6; }
+    .assistant-name { color: #eee; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+    .composer-wrap { flex: 0 0 auto; padding: 12px 22px 10px; background: linear-gradient(180deg, rgba(33,33,33,0), #212121 22%); }
+    .composer { width: min(790px, 100%); margin: 0 auto; border: 1px solid rgba(255,255,255,.14); background: #2f2f2f; border-radius: 25px; padding: 11px 12px 9px 17px; box-shadow: 0 6px 28px rgba(0,0,0,.20); transition: border-color .15s, box-shadow .15s; }
+    .composer:focus-within { border-color: rgba(183,165,255,.38); box-shadow: 0 0 0 2px rgba(183,165,255,.06), 0 8px 32px rgba(0,0,0,.2); }
+    .composer textarea { display: block; width: 100%; min-height: 29px; max-height: 180px; resize: none; padding: 3px 2px 5px; border: 0; outline: 0; background: transparent; color: #f3f3f3; font-size: 14px; line-height: 1.5; }
+    .composer textarea::placeholder { color: #9b9b9b; opacity: 1; }
+    .composer-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .composer-left, .composer-right { display: flex; align-items: center; gap: 5px; }
+    .tool-btn { display: inline-flex; align-items: center; gap: 6px; height: 31px; border: 0; background: transparent; color: #aaa; padding: 0 8px; border-radius: 9px; cursor: pointer; font-size: 10px; }
+    .tool-btn:hover { background: #414141; color: #eee; }
+    .tool-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .send-btn { width: 33px; height: 33px; display: grid; place-items: center; border: 0; border-radius: 50%; color: #1e1e1e; background: #e9e9e9; cursor: pointer; transition: opacity .15s, transform .15s; }
+    .send-btn:hover { transform: scale(1.04); background: white; }
+    .send-btn:disabled { opacity: .35; cursor: default; transform: none; }
+    .send-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .below-composer { width: min(790px, 100%); margin: 8px auto 0; text-align: center; color: #777; font-size: 10px; }
+    .below-composer button { background: none; border: 0; color: #aaa; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: inherit; padding: 0; }
+    .toast { position: fixed; left: 50%; bottom: 78px; z-index: 80; transform: translate(-50%, 10px); opacity: 0; pointer-events: none; transition: .2s ease; padding: 10px 14px; border: 1px solid rgba(255,255,255,.13); border-radius: 10px; background: #333; color: #eee; font-size: 11px; box-shadow: var(--shadow); white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; padding: 22px; background: rgba(0,0,0,.62); backdrop-filter: blur(5px); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(690px, 100%); max-height: min(82vh, 760px); overflow-y: auto; border: 1px solid rgba(255,255,255,.13); border-radius: 18px; background: #242424; box-shadow: var(--shadow); padding: 24px; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+    .modal-eyebrow { color: #b8a9ff; font-size: 9px; letter-spacing: .15em; text-transform: uppercase; font-weight: 700; }
+    .modal h2 { font-size: 23px; letter-spacing: -.04em; margin: 7px 0 5px; }
+    .modal p { color: #aaa; font-size: 12px; line-height: 1.7; margin: 0; }
+    .modal-close { border: 0; border-radius: 8px; width: 32px; height: 32px; background: #333; color: #ddd; cursor: pointer; font-size: 19px; }
+    .modal-section-title { color: #888; font-size: 10px; font-weight: 750; letter-spacing: .12em; margin: 22px 0 10px; text-transform: uppercase; }
+    .modal-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 9px; }
+    .modal-card { border: 1px solid rgba(255,255,255,.09); border-radius: 11px; padding: 12px; background: rgba(255,255,255,.025); }
+    .modal-card strong { display: block; font-size: 11px; margin-bottom: 4px; }
+    .modal-card span { color: #999; font-size: 10px; line-height: 1.55; }
+    .award-list { display: grid; grid-template-columns: repeat(2,1fr); gap: 9px; }
+    .award-item { display: flex; align-items: center; gap: 11px; border: 1px solid rgba(255,255,255,.09); border-radius: 11px; padding: 11px; }
+    .award-icon { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: 50%; background: rgba(211,185,122,.13); color: #e0c27d; }
+    .award-icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+    .award-item strong { display: block; font-size: 10px; margin-bottom: 3px; }
+    .award-item small { color: #999; font-size: 9px; }
+    .modal-note { margin-top: 15px !important; padding: 10px 12px; background: rgba(183,165,255,.06); border: 1px solid rgba(183,165,255,.14); border-radius: 9px; font-size: 10px !important; color: #b8b0d0 !important; }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; border: 1px solid rgba(142,229,226,.19); color: #a8e8df; background: rgba(92,190,174,.07); border-radius: 999px; padding: 6px 10px; font-size: 10px; letter-spacing: .02em; }
+    .status-pill i { width: 6px; height: 6px; border-radius: 50%; background: #d7b36c; box-shadow: 0 0 9px rgba(215,179,108,.45); }
+    .status-pill.connected { border-color: rgba(128,215,177,.22); color: #a8e8c4; background: rgba(92,190,140,.07); }
+    .status-pill.connected i { background: #80d7b1; box-shadow: 0 0 9px #80d7b1; }
+    .status-pill.disconnected { border-color: rgba(215,179,108,.22); color: #e3c58c; background: rgba(190,150,92,.07); }
+    .tool-btn.active { color: #d6caff; background: rgba(183,165,255,.13); }
+    .assistant-copy { color: #d6d6d6; white-space: pre-wrap; }
+    .assistant-copy p { margin: 0 0 9px; }
+    .assistant-copy strong { color: #f3f0ff; }
+    .response-kicker { color: #aaa; font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; margin-bottom: 8px; }
+    .loading-line { display: inline-flex; align-items: center; gap: 9px; color: #d4d4d4; min-height: 30px; }
+    .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+    .loading-dots i { width: 5px; height: 5px; border-radius: 50%; background: #c5b7ff; animation: dotPulse 1.25s infinite ease-in-out; }
+    .loading-dots i:nth-child(2) { animation-delay: .16s; }
+    .loading-dots i:nth-child(3) { animation-delay: .32s; }
+    @keyframes dotPulse { 0%, 60%, 100% { opacity: .28; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+    .image-loading-card { width: min(430px, 100%); aspect-ratio: 1 / 1; border: 1px solid rgba(255,255,255,.11); border-radius: 16px; margin-top: 10px; overflow: hidden; display: grid; place-items: center; position: relative; background: radial-gradient(circle at 50% 45%, rgba(183,165,255,.12), transparent 42%), linear-gradient(145deg,#25252b,#1d2428); }
+    .image-loading-card::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,.055) 45%, transparent 65%); transform: translateX(-100%); animation: shimmer 2.2s infinite; }
+    @keyframes shimmer { to { transform: translateX(100%); } }
+    .image-loader-inner { position: relative; z-index: 1; text-align: center; color: #cfc8e8; display: grid; justify-items: center; gap: 13px; font-size: 12px; }
+    .spinner { width: 28px; height: 28px; border: 2px solid rgba(206,195,255,.18); border-top-color: #c7b8ff; border-radius: 50%; animation: spin .85s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-caption { color: #85818f; font-size: 10px; }
+    .calc-display { width: 100%; border: 1px solid var(--border); border-radius: 12px; background: #191919; color: #f4f1ff; padding: 16px; margin: 0 0 12px; text-align: right; font-size: 28px; outline: none; }
+    .calc-display:focus { border-color: rgba(183,165,255,.5); }
+    .calc-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+    .calc-grid button { min-height: 48px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: #333; color: #f1f1f1; cursor: pointer; font-size: 16px; }
+    .calc-grid button:hover { background: #414047; }
+    .calc-grid .calc-operator { color: #d3c7ff; background: rgba(183,165,255,.12); }
+    .calc-grid .calc-special { color: #f1c7c7; }
+    .calc-grid .calc-equals { color: #15151a; background: linear-gradient(135deg,#c9bbff,#8ee5e2); font-weight: 800; }
+    .calc-grid .calc-wide { grid-column: span 2; }
+    .calc-use { width: 100%; border: 0; border-radius: 11px; margin-top: 12px; padding: 12px; background: #d1c4ff; color: #201b31; font-weight: 700; cursor: pointer; }
+    .calc-use:hover { filter: brightness(1.06); }
+    .calculator-modal { width: min(390px,100%); }
+    .calculator-modal .modal-head { margin-bottom: 14px; }
+    .calculator-modal .modal-head p { font-size: 11px; }
+
+    .scrim { display: none; }
+    @media (max-width: 760px) {
+      .sidebar { position: fixed; inset: 0 auto 0 0; transform: translateX(-100%); box-shadow: var(--shadow); width: 275px; }
+      .sidebar.open { transform: translateX(0); }
+      .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.48); z-index: 25; display: none; }
+      .scrim.show { display: block; }
+      .mobile-brand { display: inline-flex; align-items: center; gap: 7px; margin-left: 3px; font-weight: 750; font-size: 12px; letter-spacing: .07em; }
+      .mobile-brand .brand-mark { width: 23px; height: 23px; border-radius: 7px; }
+      .mobile-brand .brand-mark svg { width: 14px; height: 14px; }
+      .topbar { padding: 0 12px; height: 54px; flex-basis: 54px; }
+      .top-left { gap: 4px; }
+      .model-select { font-size: 13px; padding: 7px; }
+      .model-select .version { display: none; }
+      .status-pill { font-size: 9px; padding: 5px 8px; }
+      .share-btn { display: none; }
+      .welcome { width: calc(100% - 30px); padding-bottom: 22px; }
+      .welcome h1 { font-size: 29px; }
+      .suggestions { margin-top: 27px; gap: 8px; }
+      .suggestion { padding: 11px; min-height: 72px; gap: 9px; }
+      .suggestion small { font-size: 9px; }
+      .composer-wrap { padding: 8px 11px 8px; }
+      .composer { border-radius: 22px; padding: 9px 9px 8px 13px; }
+      .composer textarea { font-size: 13px; }
+      .below-composer { font-size: 9px; }
+      .conversation { width: calc(100% - 28px); padding-top: 22px; }
+    }
+    @media (max-width: 430px) {
+      .suggestions { grid-template-columns: 1fr; max-width: 330px; }
+      .welcome-emblem { margin-bottom: 17px; }
+      .welcome h1 { font-size: 27px; }
+      .modal { padding: 18px; }
+      .modal-grid, .award-list { grid-template-columns: 1fr; }
+      .tool-btn .tool-label { display: none; }
+      .message.user .message-body { max-width: 86%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+      <div class="side-top">
+        <a class="brand" href="#" aria-label="NEXORA home">
+          <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 18V6l14 12V6" stroke="currentColor" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="m5 6 14 12" stroke="currentColor" opacity=".25" fill="none" stroke-width="2"/></svg></span>
+          NEXORA
+        </a>
+        <button class="icon-btn" id="collapseBtn" aria-label="Close sidebar" title="Close sidebar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      </div>
+      <button class="side-action" id="newChatBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+      <div class="search-box" id="searchBtn"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>Search chats</span></div>
+      <div class="section-label">Recent</div>
+      <div class="history" id="history"><div class="history-list" id="historyList"><div class="empty-history">Your conversations will appear here.</div></div></div>
+      <div class="sidebar-bottom">
+        <button class="about-link" id="aboutBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About NEXORA</button>
+        <div class="profile"><div class="avatar">NX</div><div class="profile-copy"><strong>Local profile</strong><span>Not signed in</span></div><button class="icon-btn" id="profileBtn" aria-label="Profile options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left">
+          <button class="icon-btn" id="menuBtn" aria-label="Open sidebar"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <div class="mobile-brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 18V6l14 12V6" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>NEXORA</div>
+          <button class="model-select" id="modelBtn" title="NEXORA model">NEXORA <span class="version">Workspace</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+        <div class="top-right"><div class="status-pill disconnected" id="connectionStatus" role="status"><i></i><span id="connectionStatusText">CHECKING AI SERVICE</span></div><button class="share-btn" id="shareBtn"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</button></div>
+      </header>
+
+      <section class="content" id="content" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <div class="welcome-emblem"><svg viewBox="0 0 32 32"><path d="M7 24V8l18 16V8"/><path d="m7 8 18 16" opacity=".22"/></svg></div>
+          <h1>What can we <span>create?</span></h1>
+          <p>A workspace for questions, ideas, writing, and projects.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-action="surprise" data-prompt="Give me five creative ideas for a futuristic personal website."><span class="s-icon"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span><span><strong>Surprise me</strong><small>Give me a few ideas I haven't thought of</small></span></button>
+            <button class="suggestion" data-action="write" data-prompt="Help me write a clear, confident email introducing a new project."><span class="s-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 7l8 6 8-6"/></svg></span><span><strong>Write something</strong><small>Draft an email, story, or project brief</small></span></button>
+            <button class="suggestion" data-action="learn" data-prompt="Explain how artificial intelligence works in simple terms."><span class="s-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.4 1.9c-1.2 1-1.9 1.4-1.9 3.1M12 17.5h.01"/></svg></span><span><strong>Learn something</strong><small>Break down a topic in a simple way</small></span></button>
+            <button class="suggestion" data-action="build" data-prompt="Help me plan a simple browser game from scratch."><span class="s-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 10v5m-2.5-2.5h5M16 11h.01M18 14h.01"/></svg></span><span><strong>Build a project</strong><small>Turn a rough idea into a plan</small></span></button>
+          </div>
+        </div>
+        <div class="conversation" id="conversation" hidden></div>
+      </section>
+
+      <div class="composer-wrap">
+        <form class="composer" id="composerForm">
+          <textarea id="messageInput" rows="1" placeholder="Message NEXORA..." aria-label="Message NEXORA"></textarea>
+          <div class="composer-actions">
+            <div class="composer-left">
+              <button class="tool-btn" type="button" id="attachBtn" title="Add attachment"><svg viewBox="0 0 24 24"><path d="m12 5-6.5 6.5a4.2 4.2 0 0 0 5.9 5.9l7-7a2.8 2.8 0 0 0-4-4l-7 7a1.4 1.4 0 0 0 2 2l6-6"/></svg><span class="tool-label">Attach</span></button>
+              <button class="tool-btn" type="button" id="calcBtn" title="Open calculator"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01M16 18h.01"/></svg><span class="tool-label">Calculator</span></button>
+              <button class="tool-btn" type="button" id="modeBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3 14.2 9.8 21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg><span class="tool-label">Creative mode</span></button>
+            </div>
+            <div class="composer-right"><button class="send-btn" id="sendBtn" type="submit" aria-label="Send message" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
+          </div>
+        </form>
+        <div class="below-composer">Your ideas, amplified.</div>
+      </div>
+    </main>
+  </div>
+
+  <input id="fileInput" type="file" multiple hidden />
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="calculatorModal" role="dialog" aria-modal="true" aria-labelledby="calculatorTitle">
+    <div class="modal calculator-modal">
+      <div class="modal-head">
+        <div><div class="modal-eyebrow">NEXORA TOOLS</div><h2 id="calculatorTitle">Calculator</h2><p>Run quick calculations without leaving your chat.</p></div>
+        <button class="modal-close" id="closeCalculator" aria-label="Close calculator">×</button>
+      </div>
+      <input class="calc-display" id="calcDisplay" inputmode="decimal" autocomplete="off" aria-label="Calculator expression" placeholder="0" />
+      <div class="calc-grid">
+        <button type="button" data-calc="clear" class="calc-special">AC</button><button type="button" data-calc="back">⌫</button><button type="button" data-calc="%">%</button><button type="button" data-calc="/" class="calc-operator">÷</button>
+        <button type="button" data-calc="7">7</button><button type="button" data-calc="8">8</button><button type="button" data-calc="9">9</button><button type="button" data-calc="*" class="calc-operator">×</button>
+        <button type="button" data-calc="4">4</button><button type="button" data-calc="5">5</button><button type="button" data-calc="6">6</button><button type="button" data-calc="-" class="calc-operator">−</button>
+        <button type="button" data-calc="1">1</button><button type="button" data-calc="2">2</button><button type="button" data-calc="3">3</button><button type="button" data-calc="+" class="calc-operator">+</button>
+        <button type="button" data-calc="(" >(</button><button type="button" data-calc="0">0</button><button type="button" data-calc=")">)</button><button type="button" data-calc="=" class="calc-equals">=</button>
+        <button type="button" data-calc="." class="calc-wide">.</button><button type="button" data-calc="^" class="calc-wide">xʸ</button>
+      </div>
+      <button type="button" class="calc-use" id="useCalcResult">Send result to chat</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div><div class="modal-eyebrow">NEXORA AI PLATFORM</div><h2 id="modalTitle">Intelligence, in every direction.</h2><p>One workspace for ideas, learning, writing, building, and creative work.</p></div>
+        <button class="modal-close" id="closeModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-section-title">Core capabilities</div>
+      <div class="modal-grid">
+        <div class="modal-card"><strong>Writing &amp; brainstorming</strong><span>Draft, rewrite, outline, and explore new directions.</span></div>
+        <div class="modal-card"><strong>Research &amp; explanations</strong><span>Make complex topics easier to understand and organize.</span></div>
+        <div class="modal-card"><strong>Coding assistant</strong><span>Plan software projects, review ideas, and sketch code.</span></div>
+        <div class="modal-card"><strong>Creative studio</strong><span>Develop concepts, campaign ideas, and visual directions.</span></div>
+        <div class="modal-card"><strong>Project memory</strong><span>Keep notes, context, and decisions together in one place.</span></div>
+        <div class="modal-card"><strong>Multi-mode workspace</strong><span>Switch between focused, creative, and analytical workflows.</span></div>
+      </div>
+      <div class="modal-section-title">Project status</div>
+      <p>NEXORA is an independent AI workspace project. Chat responses are generated only when a compatible server backend is connected. NEXORA is not an OpenAI product or an official ChatGPT integration.</p>
+      <p class="modal-note">Chat history is stored in this browser. Messages are sent to the NEXORA server only when you submit them. File attachments are not uploaded or read by this version.</p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (selector) => document.querySelector(selector);
+      const input = $('#messageInput');
+      const sendBtn = $('#sendBtn');
+      const welcome = $('#welcome');
+      const conversation = $('#conversation');
+      const content = $('#content');
+      const historyList = $('#historyList');
+      const toast = $('#toast');
+      const aboutModal = $('#aboutModal');
+      const calculatorModal = $('#calculatorModal');
+      const calcDisplay = $('#calcDisplay');
+      const fileInput = $('#fileInput');
+      const STORAGE_KEY = 'nexora-conversations-v1';
+      let toastTimer;
+      let conversations = readSavedChats();
+      let activeConversationId = null;
+      let creativeMode = false;
+      let attachments = [];
+      let historyFilter = '';
+      let aiServiceReady = false;
+
+      const icon = `<svg viewBox="0 0 24 24"><path d="M5 18V6l14 12V6"/><path d="m5 6 14 12" opacity=".2"/></svg>`;
+
+      function readSavedChats() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          return Array.isArray(saved) ? saved : [];
+        } catch { return []; }
+      }
+      function saveChats() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations)); }
+        catch { notify('This browser could not save chat history.'); }
+      }
+      function notify(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+      }
+      function makeId() { return 'c' + Date.now() + Math.random().toString(16).slice(2, 7); }
+      function updateSendState() {
+        sendBtn.disabled = input.value.trim().length === 0 && attachments.length === 0;
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 180) + 'px';
+      }
+      function getActiveConversation() { return conversations.find(c => c.id === activeConversationId) || null; }
+      function renderHistory() {
+        historyList.innerHTML = '';
+        const visible = conversations.filter(c => !historyFilter || c.title.toLowerCase().includes(historyFilter.toLowerCase()));
+        if (!visible.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-history';
+          empty.textContent = historyFilter ? 'No matching conversations.' : 'Your conversations will appear here.';
+          historyList.appendChild(empty);
+          return;
+        }
+        visible.slice().reverse().forEach(item => {
+          const button = document.createElement('button');
+          button.className = 'history-item' + (item.id === activeConversationId ? ' active' : '');
+          button.type = 'button';
+          button.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 5h16v12H8l-4 3V5Z"/></svg><span></span>`;
+          button.querySelector('span').textContent = item.title;
+          button.addEventListener('click', () => loadConversation(item.id));
+          historyList.appendChild(button);
+        });
+      }
+      function addMessage(message) {
+        const row = document.createElement('div');
+        row.className = 'message ' + message.role;
+        if (message.role === 'user') {
+          const bubble = document.createElement('div');
+          bubble.className = 'message-body';
+          bubble.textContent = message.text;
+          row.appendChild(bubble);
+        } else {
+          const avatar = document.createElement('div');
+          avatar.className = 'message-avatar';
+          avatar.innerHTML = icon;
+          const body = document.createElement('div');
+          body.className = 'message-body';
+          const name = document.createElement('div');
+          name.className = 'assistant-name';
+          name.textContent = 'NEXORA';
+          body.appendChild(name);
+          if (message.kind === 'loading') {
+            const status = document.createElement('div');
+            status.className = 'loading-line';
+            status.innerHTML = `Thinking <span class="loading-dots"><i></i><i></i><i></i></span>`;
+            body.appendChild(status);
+          } else if (message.kind === 'image-loading') {
+            const card = document.createElement('div');
+            card.className = 'image-loading-card';
+            card.innerHTML = `<div class="image-loader-inner"><span class="spinner"></span><span>Creating your image...</span><span class="loading-caption">Adding the finishing details</span></div>`;
+            body.appendChild(card);
+          } else {
+            const copy = document.createElement('div');
+            copy.className = 'assistant-copy';
+            const chunks = (message.text || '').split(/(\*\*[^*]+\*\*)/g);
+            chunks.forEach(chunk => {
+              if (chunk.startsWith('**') && chunk.endsWith('**')) {
+                const strong = document.createElement('strong');
+                strong.textContent = chunk.slice(2, -2);
+                copy.appendChild(strong);
+              } else {
+                copy.appendChild(document.createTextNode(chunk));
+              }
+            });
+            body.appendChild(copy);
+          }
+          row.append(avatar, body);
+        }
+        conversation.appendChild(row);
+        return row;
+      }
+      function ensureConversation(title) {
+        let current = getActiveConversation();
+        if (!current) {
+          current = { id: makeId(), title: title.length > 34 ? title.slice(0, 34).trim() + '…' : title, messages: [] };
+          conversations.push(current);
+          activeConversationId = current.id;
+        }
+        return current;
+      }
+      function pushExchange(userText, responseText, kind = 'text') {
+        const current = ensureConversation(userText);
+        const userMessage = { role: 'user', text: userText };
+        const assistantMessage = { role: 'assistant', text: responseText || '', kind };
+        current.messages.push(userMessage, assistantMessage);
+        welcome.hidden = true;
+        conversation.hidden = false;
+        addMessage(userMessage);
+        const assistantRow = addMessage(assistantMessage);
+        renderHistory();
+        saveChats();
+        content.scrollTop = content.scrollHeight;
+        return { current, assistantMessage, assistantRow };
+      }
+      function updateExchange(exchange, text, kind = 'text') {
+        exchange.assistantMessage.text = text || '';
+        exchange.assistantMessage.kind = kind;
+        const replacement = addMessage(exchange.assistantMessage);
+        exchange.assistantRow.replaceWith(replacement);
+        exchange.assistantRow = replacement;
+        saveChats();
+        content.scrollTop = content.scrollHeight;
+      }
+      async function sendMessage(text) {
+        let value = String(text || '').trim();
+        if (!value && attachments.length === 0) return;
+        if (attachments.length) {
+          value += (value ? '\n\n' : '') + 'Attachment filenames (file contents are not uploaded): ' + attachments.join(', ');
+        }
+
+        let calculation = null;
+        let calculationError = '';
+        try { calculation = calculateExpression(value); }
+        catch (error) { calculationError = error.message || 'Unable to calculate that expression.'; }
+
+        const submittedMode = creativeMode;
+        attachments = [];
+        fileInput.value = '';
+        input.value = '';
+        updateSendState();
+
+        if (calculation) {
+          pushExchange(value, calculation.formatted, 'text');
+          input.focus();
+          return;
+        }
+        if (calculationError) {
+          pushExchange(value, calculationError, 'text');
+          input.focus();
+          return;
+        }
+
+        if (!aiServiceReady) {
+          pushExchange(value, 'NEXORA’s AI backend is not connected to this deployment yet. The website interface is live, but the GitHub Pages host cannot run the private AI server. See the repository README for the backend deployment requirements.', 'text');
+          input.focus();
+          return;
+        }
+
+        let accessCode = sessionStorage.getItem('nexora-beta-access-code') || '';
+        if (!accessCode) {
+          accessCode = window.prompt('NEXORA is in private beta. Enter the access code provided by the site owner:') || '';
+          if (!accessCode.trim()) {
+            pushExchange(value, 'A beta access code is required to use the private NEXORA AI service.', 'text');
+            input.focus();
+            return;
+          }
+          sessionStorage.setItem('nexora-beta-access-code', accessCode.trim());
+          accessCode = accessCode.trim();
+        }
+
+        const exchange = pushExchange(value, '', 'loading');
+        const messages = exchange.current.messages
+          .filter((message, index) => !(index === exchange.current.messages.length - 1 && message === exchange.assistantMessage))
+          .slice(-20)
+          .map(message => ({ role: message.role, content: message.text }));
+
+        try {
+          const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-nexora-access-code': accessCode },
+            body: JSON.stringify({ messages, creativeMode: submittedMode })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 401) sessionStorage.removeItem('nexora-beta-access-code');
+          if (!response.ok) throw new Error(data.error || `Server returned ${response.status}.`);
+          if (!data.reply || typeof data.reply !== 'string') throw new Error('The AI service returned an empty response.');
+          updateExchange(exchange, data.reply, 'text');
+        } catch (error) {
+          const offline = error instanceof TypeError || /failed to fetch|networkerror/i.test(error.message || '');
+          const explanation = offline
+            ? 'NEXORA’s AI backend is not connected to this deployment yet. The website interface is live, but GitHub Pages cannot run the private AI server. See the repository README to deploy the Node server and configure its server-side API key.'
+            : `NEXORA could not complete that request: ${error.message || 'Unknown error.'}`;
+          updateExchange(exchange, explanation, 'text');
+          notify('AI response unavailable.');
+        }
+        input.focus();
+      }
+      function openSidebar() { $('#sidebar').classList.add('open'); $('#scrim').classList.add('show'); }
+      function closeSidebar() { $('#sidebar').classList.remove('open'); $('#scrim').classList.remove('show'); }
+      function openModal(element) { element.classList.add('open'); }
+      function closeModal(element) { element.classList.remove('open'); }
+      function openCalculator() { openModal(calculatorModal); calcDisplay.focus(); }
+      function evalCalculatorDisplay() {
+        const expression = calcDisplay.value;
+        let result;
+        try { result = calculateExpression(expression); }
+        catch (error) { notify(error.message || 'Unable to calculate that expression.'); return null; }
+        if (!result) { notify('Enter a valid calculation.'); return null; }
+        calcDisplay.dataset.original = expression;
+        calcDisplay.value = result.formatted.replace(/,/g, '');
+        return result;
+      }
+
+      input.addEventListener('input', updateSendState);
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          if (!sendBtn.disabled) sendMessage(input.value);
+        }
+      });
+      $('#composerForm').addEventListener('submit', event => { event.preventDefault(); sendMessage(input.value); });
+      $('#newChatBtn').addEventListener('click', startNewChat);
+      $('#menuBtn').addEventListener('click', openSidebar);
+      $('#collapseBtn').addEventListener('click', closeSidebar);
+      $('#scrim').addEventListener('click', closeSidebar);
+      $('#aboutBtn').addEventListener('click', () => openModal(aboutModal));
+      $('#closeModal').addEventListener('click', () => closeModal(aboutModal));
+      aboutModal.addEventListener('click', event => { if (event.target === aboutModal) closeModal(aboutModal); });
+      $('#calcBtn').addEventListener('click', openCalculator);
+      $('#closeCalculator').addEventListener('click', () => closeModal(calculatorModal));
+      calculatorModal.addEventListener('click', event => { if (event.target === calculatorModal) closeModal(calculatorModal); });
+      document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeModal(aboutModal); closeModal(calculatorModal); } });
+
+      document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => {
+        sendMessage(button.dataset.prompt || '');
+      }));
+
+      $('#attachBtn').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        const chosen = Array.from(fileInput.files || []);
+        if (!chosen.length) return;
+        attachments.push(...chosen.map(file => file.name));
+        notify(chosen.length === 1 ? `Attached ${chosen[0].name}` : `Attached ${chosen.length} files`);
+        updateSendState();
+      });
+
+      $('#modeBtn').addEventListener('click', () => {
+        creativeMode = !creativeMode;
+        const button = $('#modeBtn');
+        button.classList.toggle('active', creativeMode);
+        button.setAttribute('aria-pressed', String(creativeMode));
+        button.querySelector('.tool-label').textContent = creativeMode ? 'Creative style on' : 'Creative mode';
+        notify(creativeMode ? 'Creative response style enabled.' : 'Creative response style disabled.');
+      });
+      async function checkAIService() {
+        const pill = $('#connectionStatus');
+        const label = $('#connectionStatusText');
+        try {
+          const response = await fetch('/api/health', { cache: 'no-store' });
+          const state = await response.json();
+          const connected = response.ok && state.configured === true;
+          aiServiceReady = connected;
+          label.textContent = connected ? 'AI SERVICE CONNECTED' : 'AI BACKEND NOT CONFIGURED';
+          pill.classList.toggle('connected', connected);
+          pill.classList.toggle('disconnected', !connected);
+        } catch {
+          aiServiceReady = false;
+          label.textContent = 'AI BACKEND NOT DEPLOYED';
+          pill.classList.remove('connected');
+          pill.classList.add('disconnected');
+        }
+      }
+      $('#modelBtn').addEventListener('click', () => notify('NEXORA uses the model configured on its private server.'));
+      $('#profileBtn').addEventListener('click', () => notify('No account sign-in is connected. Hosted ChatGPT sign-in requires OpenAI approval.'));
+      $('#searchBtn').addEventListener('click', () => {
+        const query = window.prompt('Search your conversations');
+        if (query === null) return;
+        historyFilter = query.trim();
+        renderHistory();
+        if (historyFilter) notify(`Showing chats matching “${historyFilter}”.`);
+      });
+      $('#shareBtn').addEventListener('click', async () => {
+        const current = getActiveConversation();
+        const text = current ? current.messages.map(m => `${m.role === 'user' ? 'You' : 'NEXORA'}: ${m.kind === 'loading' ? 'Thinking…' : m.kind === 'image-loading' ? 'Creating your image…' : m.text}`).join('\n\n') : 'NEXORA — AI Workspace';
+        try {
+          if (navigator.share) await navigator.share({ title: 'NEXORA conversation', text });
+          else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); notify('Conversation copied to clipboard.'); }
+          else { const temp = document.createElement('textarea'); temp.value = text; document.body.appendChild(temp); temp.select(); document.execCommand('copy'); temp.remove(); notify('Conversation copied to clipboard.'); }
+        } catch (error) { if (error.name !== 'AbortError') notify('Unable to share this conversation.'); }
+      });
+
+      document.querySelectorAll('[data-calc]').forEach(button => button.addEventListener('click', () => {
+        const action = button.dataset.calc;
+        if (action !== '=') delete calcDisplay.dataset.original;
+        if (action === 'clear') calcDisplay.value = '';
+        else if (action === 'back') calcDisplay.value = calcDisplay.value.slice(0, -1);
+        else if (action === '=') evalCalculatorDisplay();
+        else calcDisplay.value += action;
+        calcDisplay.focus();
+      }));
+      calcDisplay.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); evalCalculatorDisplay(); } });
+      $('#useCalcResult').addEventListener('click', () => {
+        const expression = calcDisplay.dataset.original || calcDisplay.value;
+        let result;
+        try { result = calculateExpression(expression); }
+        catch (error) { notify(error.message || 'Unable to calculate that expression.'); return; }
+        if (!result) { notify('Enter a valid calculation.'); return; }
+        closeModal(calculatorModal);
+        pushExchange(expression, result.formatted, 'text');
+        calcDisplay.value = '';
+        delete calcDisplay.dataset.original;
+      });
+
+      renderHistory();
+      updateSendState();
+      checkAIService();
+    })();
+  </script>
+</body>
+</html>
