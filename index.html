@@ -240,7 +240,7 @@
       <div class="history" id="history"><div class="history-list" id="historyList"><div class="empty-history">Your conversations will appear here.</div></div></div>
       <div class="sidebar-bottom">
         <button class="about-link" id="aboutBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About NEXORA</button>
-        <div class="profile"><div class="avatar">NX</div><div class="profile-copy"><strong>Local profile</strong><span>Not signed in</span></div><button class="icon-btn" id="profileBtn" aria-label="Profile options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+        <div class="profile"><div class="avatar">NX</div><div class="profile-copy"><strong>This browser</strong><span>No sign-in needed</span></div><button class="icon-btn" id="profileBtn" aria-label="Profile options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
       </div>
     </aside>
     <div class="scrim" id="scrim"></div>
@@ -250,7 +250,7 @@
         <div class="top-left">
           <button class="icon-btn" id="menuBtn" aria-label="Open sidebar"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
           <div class="mobile-brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 18V6l14 12V6" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>NEXORA</div>
-          <button class="model-select" id="modelBtn" title="NEXORA model">NEXORA <span class="version">Workspace</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button class="model-select" id="modelBtn" title="NEXORA on-device model">NEXORA <span class="version">Local AI</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
         <div class="top-right"><div class="status-pill disconnected" id="connectionStatus" role="status"><i></i><span id="connectionStatusText">CHECKING AI SERVICE</span></div><button class="share-btn" id="shareBtn"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</button></div>
       </header>
@@ -282,7 +282,7 @@
             <div class="composer-right"><button class="send-btn" id="sendBtn" type="submit" aria-label="Send message" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
           </div>
         </form>
-        <div class="below-composer">Your ideas, amplified.</div>
+        <div class="below-composer">Runs in your browser · First use downloads about 500 MB · Not ChatGPT</div>
       </div>
     </main>
   </div>
@@ -325,8 +325,8 @@
         <div class="modal-card"><strong>Multi-mode workspace</strong><span>Switch between focused, creative, and analytical workflows.</span></div>
       </div>
       <div class="modal-section-title">Project status</div>
-      <p>NEXORA is an independent AI workspace project. Chat responses are generated only when a compatible server backend is connected. NEXORA is not an OpenAI product or an official ChatGPT integration.</p>
-      <p class="modal-note">Chat history is stored in this browser. Messages are sent to the NEXORA server only when you submit them. File attachments are not uploaded or read by this version.</p>
+      <p>NEXORA is an independent AI workspace powered by a compact Qwen model running directly in your browser. It is not ChatGPT, is not an OpenAI product, and does not use an OpenAI account or API key.</p>
+      <p class="modal-note">The model is downloaded from Hugging Face on first use and cached by your browser when possible. Prompts are processed on this device; messages are not sent to a NEXORA AI server. Chat history is stored in this browser. File attachments are not uploaded or read by this version.</p>
     </div>
   </div>
 
@@ -351,7 +351,11 @@
       let creativeMode = false;
       let attachments = [];
       let historyFilter = '';
-      let aiServiceReady = false;
+      let aiWorker = null;
+      let aiDevice = 'wasm';
+      let modelLoaded = false;
+      let aiRequestCounter = 0;
+      const pendingAIRequests = new Map();
 
       const icon = `<svg viewBox="0 0 24 24"><path d="M5 18V6l14 12V6"/><path d="m5 6 14 12" opacity=".2"/></svg>`;
 
@@ -478,11 +482,93 @@
         saveChats();
         content.scrollTop = content.scrollHeight;
       }
+      function setAIStatus(text, connected) {
+        const pill = $('#connectionStatus');
+        $('#connectionStatusText').textContent = text;
+        pill.classList.toggle('connected', Boolean(connected));
+        pill.classList.toggle('disconnected', !connected);
+      }
+
+      function handleAIWorkerMessage(event) {
+        const message = event.data || {};
+        if (message.type === 'progress') {
+          const pct = Number(message.progress);
+          if (Number.isFinite(pct)) {
+            setAIStatus('LOADING MODEL ' + Math.max(0, Math.min(100, Math.round(pct))) + '%', true);
+          } else {
+            setAIStatus('DOWNLOADING AI MODEL', true);
+          }
+          return;
+        }
+        if (message.type === 'status') {
+          setAIStatus(message.status || 'PREPARING AI', true);
+          return;
+        }
+        if (message.type === 'ready') {
+          modelLoaded = true;
+          setAIStatus(message.device === 'wasm' ? 'CPU AI READY' : 'ON-DEVICE AI READY', true);
+          return;
+        }
+
+        const pending = pendingAIRequests.get(message.id);
+        if (!pending) return;
+        pendingAIRequests.delete(message.id);
+        if (message.type === 'response') {
+          modelLoaded = true;
+          setAIStatus('ON-DEVICE AI READY', true);
+          pending.resolve(message.reply);
+        } else if (message.type === 'error') {
+          setAIStatus('AI MODEL ERROR', false);
+          pending.reject(new Error(message.error || 'The local AI could not complete that request.'));
+        }
+      }
+
+      function initializeLocalAI() {
+        try {
+          aiDevice = ('gpu' in navigator && navigator.gpu) ? 'webgpu' : 'wasm';
+          aiWorker = new Worker('./ai-worker.js', { type: 'module' });
+          aiWorker.addEventListener('message', handleAIWorkerMessage);
+          aiWorker.addEventListener('error', event => {
+            const reason = event.message || 'The browser could not start the local AI worker.';
+            pendingAIRequests.forEach(request => request.reject(new Error(reason)));
+            pendingAIRequests.clear();
+            setAIStatus('AI WORKER UNAVAILABLE', false);
+          });
+          setAIStatus(aiDevice === 'webgpu' ? 'WEBGPU AVAILABLE · LOAD ON FIRST CHAT' : 'CPU MODE · LOAD ON FIRST CHAT', true);
+        } catch {
+          aiWorker = null;
+          setAIStatus('AI NOT AVAILABLE', false);
+        }
+      }
+
+      function requestLocalAI(messages, submittedMode) {
+        return new Promise((resolve, reject) => {
+          if (!aiWorker) {
+            reject(new Error('This browser could not start NEXORA’s local AI. Open the website in an up-to-date version of Safari and reload it.'));
+            return;
+          }
+          const id = ++aiRequestCounter;
+          pendingAIRequests.set(id, { resolve, reject });
+          try {
+            aiWorker.postMessage({
+              type: 'generate',
+              id,
+              messages,
+              creativeMode: submittedMode,
+              device: aiDevice
+            });
+          } catch (error) {
+            pendingAIRequests.delete(id);
+            reject(error);
+          }
+        });
+      }
+
       async function sendMessage(text) {
         let value = String(text || '').trim();
         if (!value && attachments.length === 0) return;
         if (attachments.length) {
-          value += (value ? '\n\n' : '') + 'Attachment filenames (file contents are not uploaded): ' + attachments.join(', ');
+          value += (value ? '\n\n' : '') + 'Attachment filenames (file contents are not uploaded or read): ' + attachments.join(', ');
         }
 
         let calculation = null;
@@ -507,46 +593,26 @@
           return;
         }
 
-        if (!aiServiceReady) {
-          pushExchange(value, 'NEXORA local AI is not ready yet. Start Ollama, install the selected model, and launch NEXORA on your computer. See the repository README for the free local setup.', 'text');
-          input.focus();
-          return;
-        }
-
-        let accessCode = sessionStorage.getItem('nexora-beta-access-code') || '';
-        if (!accessCode) {
-          accessCode = window.prompt('NEXORA is in private beta. Enter the access code provided by the site owner:') || '';
-          if (!accessCode.trim()) {
-            pushExchange(value, 'A beta access code is required to use the private NEXORA AI service.', 'text');
-            input.focus();
-            return;
-          }
-          sessionStorage.setItem('nexora-beta-access-code', accessCode.trim());
-          accessCode = accessCode.trim();
-        }
-
         const exchange = pushExchange(value, '', 'loading');
         const messages = exchange.current.messages
-          .filter((message, index) => !(index === exchange.current.messages.length - 1 && message === exchange.assistantMessage))
-          .slice(-20)
+          .filter((message, index) => index !== exchange.current.messages.length - 1 && message.kind !== 'loading')
+          .slice(-12)
           .map(message => ({ role: message.role, content: message.text }));
 
+        if (!modelLoaded) {
+          notify('First use downloads the AI model (about 500 MB). Wi-Fi is recommended.');
+        }
+
         try {
-          const response = await fetch('/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-nexora-access-code': accessCode },
-            body: JSON.stringify({ messages, creativeMode: submittedMode })
-          });
-          const data = await response.json().catch(() => ({}));
-          if (response.status === 401) sessionStorage.removeItem('nexora-beta-access-code');
-          if (!response.ok) throw new Error(data.error || `Server returned ${response.status}.`);
-          if (!data.reply || typeof data.reply !== 'string') throw new Error('The AI service returned an empty response.');
-          updateExchange(exchange, data.reply, 'text');
+          const reply = await requestLocalAI(messages, submittedMode);
+          updateExchange(exchange, reply, 'text');
         } catch (error) {
-          const offline = error instanceof TypeError || /failed to fetch|networkerror/i.test(error.message || '');
-          const explanation = offline
-            ? 'NEXORA local AI is not connected. Start Ollama and run NEXORA locally as described in the repository README. The public GitHub Pages version is a showcase; it cannot run a model on your computer.'
-            : `NEXORA could not complete that request: ${error.message || 'Unknown error.'}`;
+          const detail = error.message || 'Unknown error.';
+          const explanation = /memory|allocation|out of memory|device lost/i.test(detail)
+            ? 'Your iPad ran out of memory while loading the model. Close other Safari tabs and try again. Smaller or older iPads may not have enough memory for on-device AI.'
+            : /webgpu|adapter|gpu/i.test(detail)
+              ? 'NEXORA could not use WebGPU on this device. Update iPadOS and Safari, then reload. A slower CPU fallback may also be unavailable on some devices.'
+              : 'NEXORA could not load its on-device AI model: ' + detail;
           updateExchange(exchange, explanation, 'text');
           notify('AI response unavailable.');
         }
@@ -609,26 +675,9 @@
         button.querySelector('.tool-label').textContent = creativeMode ? 'Creative style on' : 'Creative mode';
         notify(creativeMode ? 'Creative response style enabled.' : 'Creative response style disabled.');
       });
-      async function checkAIService() {
-        const pill = $('#connectionStatus');
-        const label = $('#connectionStatusText');
-        try {
-          const response = await fetch('/api/health', { cache: 'no-store' });
-          const state = await response.json();
-          const connected = response.ok && state.configured === true;
-          aiServiceReady = connected;
-          label.textContent = connected ? 'LOCAL AI CONNECTED' : (state.running ? 'MODEL NOT INSTALLED' : 'OPEN NEXORA LOCALLY');
-          pill.classList.toggle('connected', connected);
-          pill.classList.toggle('disconnected', !connected);
-        } catch {
-          aiServiceReady = false;
-          label.textContent = 'OPEN NEXORA LOCALLY';
-          pill.classList.remove('connected');
-          pill.classList.add('disconnected');
-        }
-      }
-      $('#modelBtn').addEventListener('click', () => notify('NEXORA uses the local model configured in your .env file.'));
-      $('#profileBtn').addEventListener('click', () => notify('NEXORA currently uses a local model. ChatGPT plan sign-in is not enabled in this free version.'));
+      $('#modelBtn').addEventListener('click', () => notify('NEXORA runs Qwen2.5 0.5B locally in this browser. It is not ChatGPT.'));
+      $('#profileBtn').addEventListener('click', () => notify('No account or sign-in is needed. Your chat history stays in this browser.'));
+
       $('#searchBtn').addEventListener('click', () => {
         const query = window.prompt('Search your conversations');
         if (query === null) return;
@@ -670,7 +719,7 @@
 
       renderHistory();
       updateSendState();
-      checkAIService();
+      initializeLocalAI();
     })();
   </script>
 </body>
