@@ -1,9 +1,9 @@
 {
   "name": "nexora-ai",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "NEXORA AI workspace website and Node.js backend",
+  "description": "NEXORA AI chat interface with free local Ollama model support",
   "scripts": {
     "start": "node server.mjs",
     "check": "node --check server.mjs"
