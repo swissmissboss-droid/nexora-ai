@@ -508,7 +508,7 @@
         }
 
         if (!aiServiceReady) {
-          pushExchange(value, 'NEXORA’s AI backend is not connected to this deployment yet. The website interface is live, but the GitHub Pages host cannot run the private AI server. See the repository README for the backend deployment requirements.', 'text');
+          pushExchange(value, 'NEXORA local AI is not ready yet. Start Ollama, install the selected model, and launch NEXORA on your computer. See the repository README for the free local setup.', 'text');
           input.focus();
           return;
         }
@@ -545,7 +545,7 @@
         } catch (error) {
           const offline = error instanceof TypeError || /failed to fetch|networkerror/i.test(error.message || '');
           const explanation = offline
-            ? 'NEXORA’s AI backend is not connected to this deployment yet. The website interface is live, but GitHub Pages cannot run the private AI server. See the repository README to deploy the Node server and configure its server-side API key.'
+            ? 'NEXORA local AI is not connected. Start Ollama and run NEXORA locally as described in the repository README. The public GitHub Pages version is a showcase; it cannot run a model on your computer.'
             : `NEXORA could not complete that request: ${error.message || 'Unknown error.'}`;
           updateExchange(exchange, explanation, 'text');
           notify('AI response unavailable.');
@@ -617,18 +617,18 @@
           const state = await response.json();
           const connected = response.ok && state.configured === true;
           aiServiceReady = connected;
-          label.textContent = connected ? 'AI SERVICE CONNECTED' : 'AI BACKEND NOT CONFIGURED';
+          label.textContent = connected ? 'LOCAL AI CONNECTED' : (state.running ? 'MODEL NOT INSTALLED' : 'OPEN NEXORA LOCALLY');
           pill.classList.toggle('connected', connected);
           pill.classList.toggle('disconnected', !connected);
         } catch {
           aiServiceReady = false;
-          label.textContent = 'AI BACKEND NOT DEPLOYED';
+          label.textContent = 'OPEN NEXORA LOCALLY';
           pill.classList.remove('connected');
           pill.classList.add('disconnected');
         }
       }
-      $('#modelBtn').addEventListener('click', () => notify('NEXORA uses the model configured on its private server.'));
-      $('#profileBtn').addEventListener('click', () => notify('No account sign-in is connected. Hosted ChatGPT sign-in requires OpenAI approval.'));
+      $('#modelBtn').addEventListener('click', () => notify('NEXORA uses the local model configured in your .env file.'));
+      $('#profileBtn').addEventListener('click', () => notify('NEXORA currently uses a local model. ChatGPT plan sign-in is not enabled in this free version.'));
       $('#searchBtn').addEventListener('click', () => {
         const query = window.prompt('Search your conversations');
         if (query === null) return;
