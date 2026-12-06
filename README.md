@@ -2,9 +2,13 @@
 
 NEXORA is an independent AI workspace interface. The repository contains a static website and a small Node.js server that keeps the OpenAI API key on the server rather than exposing it in browser JavaScript.
 
+## Live website
+
+**[Open NEXORA AI](https://swissmissboss-droid.github.io/nexora-ai/)** — the GitHub Pages deployment completed successfully. The current live version is the interface only; its status indicator will say the AI backend is not deployed until the Node service is hosted and configured.
+
 ## Current deployment paths
 
-- **GitHub Pages:** publishes only the static `index.html` interface. GitHub Pages cannot execute the Node server, so AI chat requests remain unavailable on the Pages URL. Enable it once in **Repository → Settings → Pages → Build and deployment → Source → GitHub Actions**, then rerun the workflow.
+- **GitHub Pages:** publishes only the static `index.html` interface. GitHub Pages cannot execute the Node server, so AI chat requests remain unavailable on the Pages URL until the separate Node backend is deployed.
 - **Combined Node deployment (recommended for the API-backed version):** deploy the repository as a Node web service. The included `render.yaml` is a deployment blueprint for Render. The Node server serves the website and `/api/chat` from the same origin.
 
 ## Real AI responses
