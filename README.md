@@ -4,7 +4,7 @@ NEXORA is an independent AI workspace interface. The repository contains a stati
 
 ## Current deployment paths
 
-- **GitHub Pages:** publishes the static interface from `index.html`. GitHub Pages cannot execute the Node server, so AI chat requests remain unavailable on the Pages URL until the backend is hosted separately and the front end is configured to use that service.
+- **GitHub Pages:** publishes only the static `index.html` interface. GitHub Pages cannot execute the Node server, so AI chat requests remain unavailable on the Pages URL. Enable it once in **Repository → Settings → Pages → Build and deployment → Source → GitHub Actions**, then rerun the workflow.
 - **Combined Node deployment (recommended for the API-backed version):** deploy the repository as a Node web service. The included `render.yaml` is a deployment blueprint for Render. The Node server serves the website and `/api/chat` from the same origin.
 
 ## Real AI responses
